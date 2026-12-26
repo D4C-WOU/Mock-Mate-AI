@@ -11,6 +11,8 @@ from app.core.exceptions import AuthenticationError
 from app.db.session import get_db
 from app.models.user import User
 from app.services.auth_service import AuthService
+from app.services.job_description_service import JobDescriptionService
+from app.services.resume_service import ResumeService
 
 oauth2_scheme = OAuth2PasswordBearer(
     tokenUrl="/api/v1/auth/login",
@@ -21,6 +23,16 @@ oauth2_scheme = OAuth2PasswordBearer(
 def get_auth_service() -> AuthService:
     """Provide an AuthService instance for request handlers."""
     return AuthService()
+
+
+def get_resume_service() -> ResumeService:
+    """Provide a ResumeService instance for request handlers."""
+    return ResumeService()
+
+
+def get_job_description_service() -> JobDescriptionService:
+    """Provide a JobDescriptionService instance for request handlers."""
+    return JobDescriptionService()
 
 
 def set_auth_cookie(response: Response, token: str, max_age: int) -> None:

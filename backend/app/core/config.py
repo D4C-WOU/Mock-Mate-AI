@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     auth_cookie_secure: bool = False
     auth_cookie_samesite: Literal["lax", "strict", "none"] = "lax"
     auth_cookie_domain: str | None = None
+    upload_storage_dir: str = "storage"
+    max_resume_size_bytes: int = 5 * 1024 * 1024
     frontend_origins: str = "http://localhost:3000"
     openrouter_api_key: str | None = None
     openrouter_model: str = "openai/gpt-4o-mini"
@@ -31,6 +33,13 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
     )
+
+    @property
+    def storage_root(self) -> Path:
+        path = Path(self.upload_storage_dir)
+        if not path.is_absolute():
+            path = BACKEND_DIR / path
+        return path.resolve()
 
     @property
     def cors_origins(self) -> list[str]:
