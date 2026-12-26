@@ -1,10 +1,12 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 ENV_FILE = BACKEND_DIR / ".env"
+DEV_JWT_PLACEHOLDER = "development-only-change-this-secret-before-deploying"
 
 
 class Settings(BaseSettings):
@@ -13,8 +15,13 @@ class Settings(BaseSettings):
     database_url: str | None = None
     test_database_url: str | None = None
     db_echo: bool = False
-    jwt_secret_key: str = "development-only-change-this-secret-before-deploying"
+    jwt_secret_key: str = DEV_JWT_PLACEHOLDER
+    jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 30
+    auth_cookie_name: str = "mockmate_access_token"
+    auth_cookie_secure: bool = False
+    auth_cookie_samesite: Literal["lax", "strict", "none"] = "lax"
+    auth_cookie_domain: str | None = None
     frontend_origins: str = "http://localhost:3000"
     openrouter_api_key: str | None = None
     openrouter_model: str = "openai/gpt-4o-mini"
@@ -35,6 +42,19 @@ class Settings(BaseSettings):
                 "DATABASE_URL is not configured. Set it in the environment or backend/.env."
             )
         return self.database_url
+
+    def get_jwt_secret_key(self) -> str:
+        env = self.app_env.lower()
+        if env not in {"development", "test"} and (
+            not self.jwt_secret_key
+            or self.jwt_secret_key == DEV_JWT_PLACEHOLDER
+            or len(self.jwt_secret_key) < 32
+        ):
+            raise RuntimeError(
+                "JWT_SECRET_KEY must be set to a random value of at least 32 characters "
+                "outside development/test environments."
+            )
+        return self.jwt_secret_key
 
 
 @lru_cache
