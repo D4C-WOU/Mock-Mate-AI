@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import uuid
+
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 
@@ -65,6 +67,25 @@ class ConflictError(AppException):
         code: str = "conflict",
     ) -> None:
         super().__init__(detail, status_code=status.HTTP_409_CONFLICT, code=code)
+
+
+class IngestionError(AppException):
+    """Raised when document ingestion/reprocessing fails.
+
+    Defaults to a 502 (upstream embedding/processing failure) with a
+    document_id for traceability. The service marks the document ``failed``.
+    """
+
+    def __init__(
+        self,
+        detail: str,
+        *,
+        code: str = "ingestion_failed",
+        document_id: uuid.UUID | None = None,
+        status_code: int = status.HTTP_502_BAD_GATEWAY,
+    ) -> None:
+        super().__init__(detail, status_code=status_code, code=code)
+        self.document_id = document_id
 
 
 def register_exception_handlers(app: FastAPI) -> None:

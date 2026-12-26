@@ -14,6 +14,7 @@ from app.services.auth_service import AuthService
 from app.services.evaluation_service import EvaluationService
 from app.services.interview_service import InterviewService
 from app.services.job_description_service import JobDescriptionService
+from app.services.knowledge_service import KnowledgeService
 from app.services.resume_service import ResumeService
 
 oauth2_scheme = OAuth2PasswordBearer(
@@ -45,6 +46,18 @@ def get_interview_service() -> InterviewService:
 def get_evaluation_service() -> EvaluationService:
     """Provide an EvaluationService instance for request handlers."""
     return EvaluationService()
+
+
+def get_knowledge_service() -> KnowledgeService:
+    """Provide a KnowledgeService instance for request handlers."""
+    return KnowledgeService()
+
+
+def get_retriever() -> Retriever:
+    """Provide a Retriever instance for request handlers."""
+    from app.ai.retrieval.retriever import Retriever
+
+    return Retriever()
 
 
 def set_auth_cookie(response: Response, token: str, max_age: int) -> None:

@@ -17,6 +17,7 @@ async def evaluate_answer_with_llm(
     evaluation_criteria: list[str],
     expected_concepts: list[str],
     answer_text: str,
+    retrieved_context: str | None = None,
 ) -> LLMResult[AnswerEvaluationOutput]:
     """Evaluate a candidate answer using the 5-criterion structured rubric."""
     user_prompt = build_evaluation_prompt(
@@ -26,6 +27,7 @@ async def evaluate_answer_with_llm(
         evaluation_criteria=evaluation_criteria,
         expected_concepts=expected_concepts,
         answer_text=answer_text,
+        retrieved_context=retrieved_context,
     )
     result = await provider.generate_structured(
         AnswerEvaluationOutput,

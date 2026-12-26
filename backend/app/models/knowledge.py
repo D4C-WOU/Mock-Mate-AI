@@ -5,11 +5,25 @@ from datetime import datetime
 from typing import Any
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, func, text
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, UUIDPrimaryKeyMixin
+
+DOCUMENT_TYPES = ("resume", "job_description", "knowledge")
+DOCUMENT_STATUSES = ("pending", "processing", "completed", "failed")
 
 
 class KnowledgeDocument(UUIDPrimaryKeyMixin, Base):
@@ -18,10 +32,24 @@ class KnowledgeDocument(UUIDPrimaryKeyMixin, Base):
         Index("ix_knowledge_documents_content_hash", "content_hash"),
         Index("ix_knowledge_documents_status", "status"),
         Index("ix_knowledge_documents_created_at", "created_at"),
+        Index("ix_knowledge_documents_user_id", "user_id"),
+        Index("ix_knowledge_documents_document_type", "document_type"),
     )
 
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=True,
+    )
+    document_type: Mapped[str] = mapped_column(
+        String(50),
+        nullable=False,
+        default="knowledge",
+        server_default=text("'knowledge'"),
+    )
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     source: Mapped[str] = mapped_column(String(512), nullable=False)
+    content: Mapped[str | None] = mapped_column(Text, nullable=True)
     content_hash: Mapped[str] = mapped_column(String(128), nullable=False)
     status: Mapped[str] = mapped_column(
         String(50),
@@ -34,6 +62,17 @@ class KnowledgeDocument(UUIDPrimaryKeyMixin, Base):
         nullable=False,
         server_default=func.now(),
     )
+
+    chunks: Mapped[list[KnowledgeChunk]] = relationship(
+        back_populates="document",
+        cascade="all, delete-orphan",
+        order_by="KnowledgeChunk.chunk_index",
+    )
+
+    @property
+    def is_global(self) -> bool:
+        """Global documents are owned by no user and visible to everyone."""
+        return self.user_id is None
 
     chunks: Mapped[list[KnowledgeChunk]] = relationship(
         back_populates="document",

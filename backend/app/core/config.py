@@ -35,6 +35,24 @@ class Settings(BaseSettings):
     llm_input_price_per_1m_tokens: float | None = None
     llm_output_price_per_1m_tokens: float | None = None
 
+    # Embedding provider settings (Phase 5). Decoupled from the chat LLM provider.
+    embedding_provider: str = "gemini"
+    gemini_embedding_model: str = "gemini-embedding-001"
+    embedding_dimension: int = 768
+    embedding_timeout_seconds: float = 30.0
+    embedding_max_retries: int = 2
+
+    # Document chunking settings (Phase 5).
+    chunk_max_tokens: int = 800
+    chunk_overlap_tokens: int = 120
+
+    # Retrieval settings (Phase 5).
+    retrieval_top_k: int = 6
+    retrieval_similarity_threshold: float = 0.30
+
+    # Context assembly budget (Phase 5).
+    context_budget_tokens: int = 4000
+
     # Adaptive interview limits
     interview_default_max_questions: int = 5
     interview_min_questions_to_complete: int = 2

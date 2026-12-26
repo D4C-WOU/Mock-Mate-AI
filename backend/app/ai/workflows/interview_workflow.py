@@ -13,6 +13,9 @@ from app.ai.guardrails.interview_guard import (
 )
 from app.ai.llm.base import LLMError, LLMInvalidOutputError, LLMProvider
 from app.ai.prompts.interviewer import INTERVIEWER_SYSTEM_PROMPT, build_question_prompt
+from app.ai.retrieval.context_builder import ContextBuilder, render_sources
+from app.ai.retrieval.retriever import RetrievedChunk
+from app.core.config import settings
 
 WorkflowMode = Literal["start", "submit_answer", "complete"]
 
@@ -47,6 +50,8 @@ class InterviewWorkflowState(TypedDict, total=False):
     is_complete: bool
     next_question: dict[str, Any] | None
     llm_runs: list[dict[str, Any]]
+    retrieved_context: str
+    retrieved_sources: list[dict[str, Any]]
 
 
 def _record_success(
@@ -104,6 +109,7 @@ def build_interview_workflow(
     provider: LLMProvider,
     *,
     max_duplicate_retries: int = 2,
+    retriever: Any | None = None,
 ) -> Any:
     """Build a deterministic LangGraph StateGraph for adaptive technical interviews.
 
@@ -134,6 +140,57 @@ def build_interview_workflow(
             "is_complete": bool(state.get("is_complete", False)),
         }
 
+    async def _retrieve(state: InterviewWorkflowState) -> dict[str, Any]:
+        user_id = state.get("candidate_id")
+        query_text = " ".join(
+            filter(
+                None,
+                [
+                    state.get("category"),
+                    state.get("current_topic"),
+                    " ".join(state.get("target_skills") or []),
+                    " ".join(state.get("missing_skills") or []),
+                ],
+            )
+        )
+
+        if retriever is None or not user_id:
+            return {"retrieved_context": "", "retrieved_sources": []}
+
+        try:
+            import uuid
+
+            parsed_user_id = uuid.UUID(str(user_id))
+        except (ValueError, TypeError):
+            return {"retrieved_context": "", "retrieved_sources": []}
+
+        try:
+            from app.db.session import get_session_factory
+
+            session_factory = get_session_factory()
+            async with session_factory() as session:
+                retrieved = await retriever.search(
+                    session,
+                    query_text=query_text,
+                    user_id=parsed_user_id,
+                    document_types=["knowledge", "resume", "job_description"],
+                )
+            context = ContextBuilder().assemble(retrieved, method="hybrid")
+            return {
+                "retrieved_context": ContextBuilder.render_for_prompt(context),
+                "retrieved_sources": render_sources(context),
+            }
+        except Exception:
+            # Retrieval must never break the interview workflow.
+            return {"retrieved_context": "", "retrieved_sources": []}
+
+    async def retrieve_context(state: InterviewWorkflowState) -> InterviewWorkflowState:
+        return await _retrieve(state)
+
+    async def retrieve_context_advance(state: InterviewWorkflowState) -> InterviewWorkflowState:
+        """Retrieve for a newly advanced/follow-up topic; routes to generate_question."""
+        return await _retrieve(state)
+
     def route_after_context(state: InterviewWorkflowState) -> str:
         mode = state.get("mode", "start")
         if mode == "submit_answer":
@@ -157,6 +214,7 @@ def build_interview_workflow(
                 evaluation_criteria=list(current_question.get("evaluation_criteria") or []),
                 expected_concepts=list(current_question.get("expected_concepts") or []),
                 answer_text=answer_text,
+                retrieved_context=state.get("retrieved_context"),
             )
         except LLMError:
             raise
@@ -256,13 +314,20 @@ def build_interview_workflow(
                 latest_answer=state.get("latest_answer"),
                 latest_missing_concepts=list(latest_eval.get("missing_concepts") or []),
                 adaptive_reason=state.get("decision_reason"),
+                retrieved_context=state.get("retrieved_context"),
             )
             if extra_note:
                 prompt = f"{prompt}\n\n{extra_note}"
 
+            system_prompt = INTERVIEWER_SYSTEM_PROMPT
+            if state.get("retrieved_context"):
+                from app.ai.guardrails.rag_guard import RAG_CONTEXT_SYSTEM_INSTRUCTION
+
+                system_prompt = f"{INTERVIEWER_SYSTEM_PROMPT}\n\n{RAG_CONTEXT_SYSTEM_INSTRUCTION}"
+
             result = await provider.generate_structured(
                 GeneratedQuestionOutput,
-                system_prompt=INTERVIEWER_SYSTEM_PROMPT,
+                system_prompt=system_prompt,
                 user_prompt=prompt,
                 operation=operation,
                 temperature=0.4 if attempt == 0 else 0.7,
@@ -314,6 +379,8 @@ def build_interview_workflow(
 
     graph = StateGraph(InterviewWorkflowState)
     graph.add_node("prepare_context", prepare_context)
+    graph.add_node("retrieve_context", retrieve_context)
+    graph.add_node("retrieve_context_advance", retrieve_context_advance)
     graph.add_node("evaluate_answer", evaluate_answer)
     graph.add_node("decide_next_step", decide_next_step)
     graph.add_node("prepare_follow_up", prepare_follow_up)
@@ -322,8 +389,9 @@ def build_interview_workflow(
     graph.add_node("complete_interview", complete_interview)
 
     graph.add_edge(START, "prepare_context")
+    graph.add_edge("prepare_context", "retrieve_context")
     graph.add_conditional_edges(
-        "prepare_context",
+        "retrieve_context",
         route_after_context,
         {
             "generate_question": "generate_question",
@@ -341,8 +409,9 @@ def build_interview_workflow(
             "complete_interview": "complete_interview",
         },
     )
-    graph.add_edge("prepare_follow_up", "generate_question")
-    graph.add_edge("advance_topic", "generate_question")
+    graph.add_edge("prepare_follow_up", "retrieve_context_advance")
+    graph.add_edge("advance_topic", "retrieve_context_advance")
+    graph.add_edge("retrieve_context_advance", "generate_question")
     graph.add_edge("generate_question", END)
     graph.add_edge("complete_interview", END)
 
