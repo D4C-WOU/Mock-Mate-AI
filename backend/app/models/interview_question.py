@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import uuid
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, UUIDPrimaryKeyMixin
@@ -53,6 +53,19 @@ class InterviewQuestion(UUIDPrimaryKeyMixin, Base):
         UUID(as_uuid=True),
         ForeignKey("interview_questions.id", ondelete="SET NULL"),
         nullable=True,
+    )
+    # Internal-only rubric fields used during answer evaluation; never exposed to candidates.
+    evaluation_criteria: Mapped[list[Any]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=list,
+        server_default=text("'[]'::jsonb"),
+    )
+    expected_concepts: Mapped[list[Any]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=list,
+        server_default=text("'[]'::jsonb"),
     )
 
     session: Mapped[InterviewSession] = relationship(back_populates="questions")

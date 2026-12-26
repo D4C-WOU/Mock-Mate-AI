@@ -11,6 +11,8 @@ from app.core.exceptions import AuthenticationError
 from app.db.session import get_db
 from app.models.user import User
 from app.services.auth_service import AuthService
+from app.services.evaluation_service import EvaluationService
+from app.services.interview_service import InterviewService
 from app.services.job_description_service import JobDescriptionService
 from app.services.resume_service import ResumeService
 
@@ -33,6 +35,16 @@ def get_resume_service() -> ResumeService:
 def get_job_description_service() -> JobDescriptionService:
     """Provide a JobDescriptionService instance for request handlers."""
     return JobDescriptionService()
+
+
+def get_interview_service() -> InterviewService:
+    """Provide an InterviewService instance for request handlers."""
+    return InterviewService()
+
+
+def get_evaluation_service() -> EvaluationService:
+    """Provide an EvaluationService instance for request handlers."""
+    return EvaluationService()
 
 
 def set_auth_cookie(response: Response, token: str, max_age: int) -> None:

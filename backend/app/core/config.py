@@ -25,6 +25,21 @@ class Settings(BaseSettings):
     upload_storage_dir: str = "storage"
     max_resume_size_bytes: int = 5 * 1024 * 1024
     frontend_origins: str = "http://localhost:3000"
+
+    # LLM provider settings (backend-only; never hardcode API keys or model IDs).
+    llm_provider: str = "gemini"
+    gemini_api_key: str | None = None
+    gemini_model: str | None = None
+    llm_timeout_seconds: float = 30.0
+    llm_max_retries: int = 2
+    llm_input_price_per_1m_tokens: float | None = None
+    llm_output_price_per_1m_tokens: float | None = None
+
+    # Adaptive interview limits
+    interview_default_max_questions: int = 5
+    interview_min_questions_to_complete: int = 2
+    interview_max_follow_ups_per_topic: int = 2
+
     openrouter_api_key: str | None = None
     openrouter_model: str = "openai/gpt-4o-mini"
 

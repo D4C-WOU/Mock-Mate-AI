@@ -24,6 +24,7 @@ class InterviewSession(UUIDPrimaryKeyMixin, Base):
     __tablename__ = "interview_sessions"
     __table_args__ = (
         CheckConstraint("current_question_index >= 0", name="current_question_index_non_negative"),
+        CheckConstraint("max_questions >= 1", name="max_questions_positive"),
         Index("ix_interview_sessions_user_id", "user_id"),
         Index("ix_interview_sessions_resume_id", "resume_id"),
         Index("ix_interview_sessions_job_description_id", "job_description_id"),
@@ -60,6 +61,12 @@ class InterviewSession(UUIDPrimaryKeyMixin, Base):
         nullable=False,
         default=0,
         server_default=text("0"),
+    )
+    max_questions: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=5,
+        server_default=text("5"),
     )
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
