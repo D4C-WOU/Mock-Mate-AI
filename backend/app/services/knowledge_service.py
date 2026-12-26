@@ -149,10 +149,24 @@ class KnowledgeService:
                 max_tokens=self.chunk_max_tokens,
                 overlap_tokens=self.chunk_overlap_tokens,
             )
+            async def _record_embedding(result) -> None:
+                from app.core.config import settings
+                from app.observability.llm_runs import record_embedding_run
+
+                await record_embedding_run(
+                    session,
+                    result=result,
+                    user_id=owner_id,
+                    session_id=None,
+                    operation="embedding_ingest",
+                    price_per_1m_tokens=settings.embedding_price_per_1m_tokens,
+                )
+
             vectors = await embed_chunks(
                 chunks=chunks,
                 embedding_provider=self._get_provider(),
                 batch_size=self.embed_batch_size,
+                observer=_record_embedding,
             )
             records = build_chunk_records(
                 chunks,
@@ -180,6 +194,25 @@ class KnowledgeService:
             if document is not None:
                 document.status = "failed"
                 await session.commit()
+            # Record the failed embedding/ingest attempt best-effort so failed
+            # AI calls are visible even though ingestion is marked failed.
+            try:
+                from app.core.config import settings
+                from app.observability.llm_runs import record_failed_llm_run
+
+                await record_failed_llm_run(
+                    session,
+                    operation="embedding_ingest",
+                    provider="unknown",
+                    model="unknown",
+                    latency_ms=None,
+                    error_type=type(exc).__name__,
+                    user_id=owner_id,
+                    session_id=None,
+                )
+                await session.commit()
+            except Exception:
+                pass
             raise IngestionError(
                 f"Document ingestion failed: {type(exc).__name__}",
                 code="ingestion_failed",

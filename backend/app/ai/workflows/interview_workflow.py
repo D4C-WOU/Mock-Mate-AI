@@ -174,7 +174,9 @@ def build_interview_workflow(
                     query_text=query_text,
                     user_id=parsed_user_id,
                     document_types=["knowledge", "resume", "job_description"],
+                    record=True,
                 )
+                await session.commit()
             context = ContextBuilder().assemble(retrieved, method="hybrid")
             return {
                 "retrieved_context": ContextBuilder.render_for_prompt(context),

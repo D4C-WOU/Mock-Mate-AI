@@ -207,18 +207,17 @@ async def search_knowledge(
     from app.ai.retrieval.context_builder import ContextBuilder, render_sources
 
     vector = None
-    if payload.mode in {"semantic", "hybrid"}:
-        vector = await retriever.embed_query(text=payload.query)
-
     results = await retriever.search(
         db,
         query_text=payload.query,
-        query_embedding=vector.values if vector is not None else None,
+        query_embedding=None,
         user_id=current_user.id,
         document_types=payload.document_types,
         top_k=payload.top_k,
         mode=payload.mode,
+        record=True,
     )
+    await db.commit()
     context = ContextBuilder().assemble(results, method=payload.mode)
     insufficient = context.insufficient
 

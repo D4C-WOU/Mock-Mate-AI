@@ -28,6 +28,7 @@ from app.repositories.interview_repository import InterviewRepository
 from app.repositories.job_description_repository import JobDescriptionRepository
 from app.repositories.llm_run_repository import LLMRunRepository
 from app.repositories.resume_repository import ResumeRepository
+from app.observability.llm_runs import record_failed_llm_run, record_llm_run
 from app.schemas.interview import (
     InterviewAnswerSubmitRequest,
     InterviewStartRequest,
@@ -159,8 +160,27 @@ class InterviewService:
         session_id: uuid.UUID | None,
         runs: list[dict[str, Any]],
     ) -> None:
+        if self.llm_run_repository is not None:
+            # Test/custom double: preserve its behavior.
+            for run in runs:
+                await self.llm_run_repository.create(
+                    session,
+                    user_id=user_id,
+                    session_id=session_id,
+                    operation=str(run["operation"]),
+                    provider=str(run["provider"]),
+                    model=str(run["model"]),
+                    latency_ms=run.get("latency_ms"),
+                    input_tokens=run.get("input_tokens"),
+                    output_tokens=run.get("output_tokens"),
+                    estimated_cost=run.get("estimated_cost"),
+                    success=bool(run.get("success", True)),
+                    error_type=run.get("error_type"),
+                )
+            return
+        # Production: single non-fatal recorder (savepoint-isolated).
         for run in runs:
-            await self.llm_run_repository.create(
+            await record_llm_run(
                 session,
                 user_id=user_id,
                 session_id=session_id,
@@ -184,20 +204,32 @@ class InterviewService:
         operation: str,
         exc: LLMError,
     ) -> None:
-        await self.llm_run_repository.create(
-            session,
-            user_id=user_id,
-            session_id=session_id,
-            operation=operation,
-            provider=exc.provider,
-            model=exc.model,
-            latency_ms=exc.latency_ms,
-            input_tokens=None,
-            output_tokens=None,
-            estimated_cost=None,
-            success=False,
-            error_type=exc.error_type,
-        )
+        if self.llm_run_repository is not None:
+            await self.llm_run_repository.create(
+                session,
+                user_id=user_id,
+                session_id=session_id,
+                operation=operation,
+                provider=exc.provider,
+                model=exc.model,
+                latency_ms=exc.latency_ms,
+                input_tokens=None,
+                output_tokens=None,
+                estimated_cost=None,
+                success=False,
+                error_type=exc.error_type,
+            )
+        else:
+            await record_failed_llm_run(
+                session,
+                operation=operation,
+                provider=exc.provider,
+                model=exc.model,
+                latency_ms=exc.latency_ms,
+                error_type=exc.error_type,
+                user_id=user_id,
+                session_id=session_id,
+            )
         await session.commit()
 
     def _count_follow_ups_on_current_topic(

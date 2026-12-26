@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     upload_storage_dir: str = "storage"
     max_resume_size_bytes: int = 5 * 1024 * 1024
     frontend_origins: str = "http://localhost:3000"
+    log_level: str = "INFO"
 
     # LLM provider settings (backend-only; never hardcode API keys or model IDs).
     llm_provider: str = "gemini"
@@ -34,6 +35,8 @@ class Settings(BaseSettings):
     llm_max_retries: int = 2
     llm_input_price_per_1m_tokens: float | None = None
     llm_output_price_per_1m_tokens: float | None = None
+    # Optional embedding pricing (USD per 1M tokens). Leave blank to skip embedding cost estimation.
+    embedding_price_per_1m_tokens: float | None = None
 
     # Embedding provider settings (Phase 5). Decoupled from the chat LLM provider.
     embedding_provider: str = "gemini"
