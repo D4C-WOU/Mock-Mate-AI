@@ -1,64 +1,142 @@
-# Environments
-.env
-venv/
-env/
-__pycache__/
-*.pyc
 
-# Dependencies
+# ==========================================
+# ENVIRONMENT VARIABLES & SECRETS
+# ==========================================
+.env
+.env.*
+!.env.example
+!.env.template
+
+# ==========================================
+# PYTHON / FASTAPI BACKEND
+# ==========================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Python packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+wheels/
+pip-wheel-metadata/
+
+# Python testing and coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# ==========================================
+# DATABASE / LOCAL DATA
+# ==========================================
+*.db
+*.sqlite
+*.sqlite3
+
+# Database dumps and backups
+*.sql.gz
+*.dump
+*.backup
+
+# Local uploads and storage
+backend/uploads/
+backend/storage/
+uploads/
+storage/
+
+# ==========================================
+# NODE.JS / NEXT.JS FRONTEND
+# ==========================================
 node_modules/
 .next/
+out/
 dist/
+build/
 
-# OS Files
-.DS_Store
-Thumbs.db
+# Deployment
+.vercel/
 
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
-/node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
-
-# testing
-/coverage
-
-# next.js
-/.next/
-/out/
-
-# production
-/build
-
-# misc
-.DS_Store
-*.pem
-
-# debug
+# Package manager logs
 npm-debug.log*
 yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
+pnpm-debug.log*
+lerna-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
+# ==========================================
+# TESTING / COVERAGE
+# ==========================================
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
 
-# vercel
-.vercel
+# ==========================================
+# EDITORS / IDEs
+# ==========================================
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
 
-# typescript
-*.tsbuildinfo
-next-env.d.ts
+# ==========================================
+# OPERATING SYSTEM FILES
+# ==========================================
+.DS_Store
+Thumbs.db
+Desktop.ini
 
-node_modules
-.env
+# ==========================================
+# LOGS / TEMPORARY FILES
+# ==========================================
+*.log
+logs/
+tmp/
+temp/
 
-.env.local
-frontend/node_modules
-backend/node_modules
+# ==========================================
+# AI / ML / MODEL ARTIFACTS
+# ==========================================
+*.pt
+*.pth
+*.onnx
+*.safetensors
+*.h5
+*.pkl
+*.pickle
+*.joblib
+
+# Vector database artifacts
+chroma/
+.faiss/
+vector_store/
+
+# ==========================================
+# GENERATED DOCUMENTS
+# ==========================================
+*.pdf
+*.docx
+
+# Keep intentional documentation assets
+!docs/**/*.pdf
+!docs/**/*.docx

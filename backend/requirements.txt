@@ -1,0 +1,38 @@
+
+# FastAPI
+fastapi==0.128.0
+uvicorn[standard]==0.40.0
+
+# Validation and configuration
+pydantic[email]==2.12.5
+pydantic-settings==2.12.0
+python-dotenv==1.2.1
+
+# Database
+SQLAlchemy[asyncio]==2.0.45
+asyncpg==0.31.0
+alembic==1.18.0
+pgvector==0.4.1
+
+# Authentication and security
+PyJWT==2.10.1
+pwdlib[argon2]==0.3.0
+python-multipart==0.0.20
+
+# AI and LLM
+langchain-core
+langchain-google-genai
+langgraph
+
+# Document processing
+pypdf==6.4.1
+
+# HTTP and retries
+httpx==0.28.1
+tenacity
+
+# Testing
+pytest
+pytest-asyncio
+pytest-cov
+respx
