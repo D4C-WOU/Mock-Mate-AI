@@ -140,3 +140,10 @@ vector_store/
 # Keep intentional documentation assets
 !docs/**/*.pdf
 !docs/**/*.docx
+
+# TypeScript build cache
+*.tsbuildinfo
+
+# Local development test artifacts
+interview_id.txt
+test_resume.txt
